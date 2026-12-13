@@ -1,7 +1,8 @@
 import "../globals.css";
 import Header from "@/components/website/Header";
 import Footer from "@/components/website/Footer";
-import { AuthProvider } from "@/context/AuthContext";
+import { AuthProvider } from "@/app/(admin-pages)/context/AuthContext";
+import { Toaster, toast } from 'sonner';
 
 export const metadata = {
   title: "Jai Bhawani Computer Education Centre | JBC",
@@ -23,6 +24,7 @@ export default function RootLayout({ children }) {
       <body>
         <AuthProvider>
           <Header />
+          <Toaster position="top-right" richColors />
           <main>{children}</main>
           <Footer />
         </AuthProvider>

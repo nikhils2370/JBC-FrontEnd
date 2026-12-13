@@ -15,7 +15,7 @@ import {
   FiXCircle,
   FiZap,
 } from "react-icons/fi";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/app/(admin-pages)/context/AuthContext";
 import { api } from "@/lib/api";
 
 export default function StudentDashboardPage() {

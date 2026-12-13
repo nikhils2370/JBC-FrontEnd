@@ -6,12 +6,13 @@ import PopularCourses from "@/components/website/PopularCourses";
 import TopScorers from "@/components/website/TopScorers";
 import WhyChooseUs from "@/components/website/WhyChooseUs";
 import Testimonials from "@/components/website/Testimonials";
+import Text from "@/components/Text.jsx";
 
 export default function HomePage() {
   return (
     <>
       <Hero />
-
+      <Text/>
       {/* About JBC */}
       <section className="py-20 lg:py-28 bg-[#f8f9ff]">
         <div className="container-jbc">

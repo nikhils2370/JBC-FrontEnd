@@ -16,7 +16,8 @@ import {
     FiCheckCircle,
     FiAlertCircle,
 } from "react-icons/fi";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth } from "@/app/(admin-pages)/context/AuthContext";
+import { toast } from "sonner";
 
 export default function LoginPage() {
     const router = useRouter();
@@ -43,57 +44,85 @@ export default function LoginPage() {
         setError("");
     };
 
-    const handleLoginSubmit = async (e) => {
-        e.preventDefault();
-        setError("");
-        setSuccessMsg("");
-        setLoading(true);
+  const handleLoginSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setSuccessMsg("");
+    setLoading(true);
 
-        try {
-            const identifier = mode === "admin" ? formData.email || "admin@jbc.com" : formData.identifier;
-            const res = await login(identifier, formData.password);
+    const toastId = toast.loading("Authenticating...");
 
-            setSuccessMsg("Login successful! Redirecting...");
-            setTimeout(() => {
-                if (res.user.role === "admin") {
-                    router.push("/admin");
-                } else {
-                    router.push("/student");
-                }
-            }, 800);
-        } catch (err) {
-            setError(err.message || "Failed to sign in. Please verify your credentials.");
-        } finally {
-            setLoading(false);
+    try {
+      const identifier =
+        mode === "admin"
+          ? formData.email || "admin@jbc.com"
+          : formData.identifier;
+
+      const res = await login(identifier, formData.password);
+
+      toast.success("Login successful!", {
+        id: toastId,
+        description: "Redirecting to your dashboard...",
+        duration: 2000,
+      });
+
+      setTimeout(() => {
+        if (res.user.role === "admin") {
+          router.push("/admin");
+        } else {
+          router.push("/student");
         }
-    };
+      }, 1000);
 
-    const handleRegisterSubmit = async (e) => {
-        e.preventDefault();
-        setError("");
-        setSuccessMsg("");
-        setLoading(true);
+    } catch (err) {
+      toast.error("Login Failed!", {
+        id: toastId,
+        description:
+          err.message || "Please verify your credentials.",
+        duration: 4000,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
-        try {
-            const res = await register({
-                name: formData.name,
-                email: formData.email,
-                phone: formData.phone,
-                password: formData.password,
-            });
+  const handleRegisterSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setSuccessMsg("");
+    setLoading(true);
 
-            setSuccessMsg(
-                `Registered successfully! Your Student ID is ${res.user.studentId}. Your Quiz Access request has been submitted for Admin approval.`
-            );
-            setTimeout(() => {
-                router.push("/student");
-            }, 1500);
-        } catch (err) {
-            setError(err.message || "Registration failed. Please try again.");
-        } finally {
-            setLoading(false);
-        }
-    };
+    const toastId = toast.loading("Creating your account...");
+
+    try {
+      const res = await register({
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        password: formData.password,
+      });
+
+      toast.success("Registration Successful!", {
+        id: toastId,
+        description: `Your Student ID is ${res.user.studentId}. Quiz access is pending admin approval.`,
+        duration: 5000,
+      });
+
+      setTimeout(() => {
+        router.push("/student");
+      }, 2000);
+
+    } catch (err) {
+      toast.error("Registration Failed!", {
+        id: toastId,
+        description:
+          err.message || "Please try again.",
+        duration: 4000,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
     return (
       <div className="min-h-screen pt-[86px] pb-16 bg-[#f8f9ff] flex items-center justify-center px-4">
@@ -214,21 +243,6 @@ export default function LoginPage() {
                       : "Sign in with Admin credentials to manage courses, students & quizzes."}
                 </p>
               </div>
-
-              {/* Error / Success Notifications */}
-              {error && (
-                <div className="mt-4 p-3.5 rounded-xl bg-red-50 border border-red-200 flex items-start gap-2.5 text-xs text-red-600 font-medium">
-                  <FiAlertCircle size={16} className="shrink-0 mt-0.5" />
-                  <span>{error}</span>
-                </div>
-              )}
-
-              {successMsg && (
-                <div className="mt-4 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5 text-xs text-emerald-700 font-medium">
-                  <FiCheckCircle size={16} className="shrink-0 mt-0.5" />
-                  <span>{successMsg}</span>
-                </div>
-              )}
 
               {/* FORMS */}
               {mode === "register" ? (

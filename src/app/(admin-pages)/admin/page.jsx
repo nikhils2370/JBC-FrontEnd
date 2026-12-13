@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   FiUsers,
@@ -15,8 +15,11 @@ import {
   FiChevronRight,
 } from "react-icons/fi";
 import { api } from "@/lib/api";
+import { useAdminSocket } from "@/app/(admin-pages)/context/AdminSocketContext";
+import { toast } from "sonner";
 
 export default function AdminDashboard() {
+  const { socket, connected } = useAdminSocket();
   const [students, setStudents] = useState([]);
   const [quizzes, setQuizzes] = useState([]);
   const [results, setResults] = useState([]);
@@ -24,14 +27,16 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [actionLoadingId, setActionLoadingId] = useState(null);
 
-  const loadDashboardData = async () => {
+
+  const loadDashboardData = useCallback(async () => {
     try {
-      const [studentsRes, quizzesRes, resultsRes, lbRes] = await Promise.all([
-        api.getStudents().catch(() => ({ data: [] })),
-        api.getAdminQuizzes().catch(() => ({ data: [] })),
-        api.getAllResults().catch(() => ({ data: [] })),
-        api.getLeaderboard().catch(() => ({ top3: [] })),
-      ]);
+      const [studentsRes, quizzesRes, resultsRes, lbRes] =
+        await Promise.all([
+          api.getStudents().catch(() => ({ data: [] })),
+          api.getAdminQuizzes().catch(() => ({ data: [] })),
+          api.getAllResults().catch(() => ({ data: [] })),
+          api.getLeaderboard().catch(() => ({ top3: [] })),
+        ]);
 
       if (studentsRes.success) setStudents(studentsRes.data || []);
       if (quizzesRes.success) setQuizzes(quizzesRes.data || []);
@@ -42,11 +47,59 @@ export default function AdminDashboard() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
 
   useEffect(() => {
     loadDashboardData();
-  }, []);
+  }, [loadDashboardData]);
+
+
+
+
+
+  useEffect(() => {
+    if (!socket) return;
+
+    // New Student Registration Notification
+    const handleNewStudent = (data) => {
+      console.log("New Student Registered:", data);
+
+      toast.success("New Student Registered!", {
+        description: `${data?.name || data?.studentName || "A new student"} has registered. ${data?.studentId ? `Student ID: ${data.studentId}` : ""}`,
+        duration: 5000,
+      });
+
+      // Refresh dashboard automatically
+      loadDashboardData();
+    };
+
+    // New Quiz Result Notification
+    const handleNewResult = (data) => {
+      console.log("New Quiz Result:", data);
+
+      toast.success("New Quiz Result Submitted!", {
+        description: `${data?.studentName || "A student"} submitted a quiz result. ${data?.totalScore !== undefined ? `Score: ${data.totalScore}` : ""}`,
+        duration: 5000,
+      });
+
+      // Refresh dashboard automatically
+      loadDashboardData();
+    };
+
+    socket.on("newStudent", handleNewStudent);
+    socket.on("newResult", handleNewResult);
+
+    return () => {
+      socket.off("newStudent", handleNewStudent);
+      socket.off("newResult", handleNewResult);
+    };
+  }, [socket, loadDashboardData]);
+
+
+
+
+
 
   const handleApprove = async (studentId) => {
     setActionLoadingId(studentId);
@@ -91,6 +144,17 @@ export default function AdminDashboard() {
             Manage courses, student quiz approvals, chapters, and live leaderboards.
           </p>
         </div>
+
+        <div className="flex items-center gap-2 px-3 py-2 rounded-xl border bg-white">
+          <span
+            className={`w-2.5 h-2.5 rounded-full ${connected ? "bg-green-500 animate-pulse" : "bg-red-500"
+              }`}
+          />
+          <span className="text-xs font-bold text-gray-600">
+            {connected ? "Live Connected" : "Disconnected"}
+          </span>
+        </div>
+
 
         <div className="flex items-center gap-3">
           <button
