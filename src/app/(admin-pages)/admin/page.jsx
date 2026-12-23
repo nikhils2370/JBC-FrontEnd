@@ -66,10 +66,10 @@ export default function AdminDashboard() {
     );
 
     studentAudio.preload = "auto";
-    studentAudio.volume = 0.7;
-
     resultAudio.preload = "auto";
-    resultAudio.volume = 0.7;
+
+    studentAudio.volume = 1;
+    resultAudio.volume = 1;
 
     studentAudioRef.current = studentAudio;
     resultAudioRef.current = resultAudio;
@@ -91,7 +91,10 @@ export default function AdminDashboard() {
     const studentAudio = studentAudioRef.current;
     const resultAudio = resultAudioRef.current;
 
-    if (!studentAudio || !resultAudio) return;
+    if (!studentAudio || !resultAudio) {
+      toast.error("Audio files not loaded");
+      return;
+    }
 
     // Mute sound
     if (soundEnabledRef.current) {
@@ -101,49 +104,32 @@ export default function AdminDashboard() {
       studentAudio.pause();
       resultAudio.pause();
 
-      studentAudio.currentTime = 0;
-      resultAudio.currentTime = 0;
-
       toast.info("Notification sound muted");
-
       return;
     }
 
     try {
-      // Test both sounds during user interaction
+      studentAudio.volume = 1;
       studentAudio.currentTime = 0;
-      resultAudio.currentTime = 0;
 
-      await Promise.all([
-        studentAudio.play(),
-        resultAudio.play(),
-      ]);
-
-      studentAudio.pause();
-      resultAudio.pause();
-
-      studentAudio.currentTime = 0;
-      resultAudio.currentTime = 0;
+      // Play test sound on button click
+      await studentAudio.play();
 
       soundEnabledRef.current = true;
       setSoundEnabled(true);
 
-      toast.success("Sound Enabled", {
-        description:
-          "Student and quiz result notification sounds are now ON.",
+      toast.success("Sound Enabled!", {
+        description: "Live notification sounds are now ON.",
       });
-    } catch (err) {
-      studentAudio.pause();
-      resultAudio.pause();
+    } catch (error) {
+      console.error("Audio playback error:", error);
 
       soundEnabledRef.current = false;
       setSoundEnabled(false);
 
-      console.error("Audio enable error:", err);
-
-      toast.error("Unable to enable sound", {
-        description:
-          "Check your audio files and browser permissions.",
+      toast.error("Sound could not be enabled", {
+        description: error.message,
+        duration: 10000,
       });
     }
   };
@@ -162,13 +148,16 @@ export default function AdminDashboard() {
 
     if (!audio) return;
 
+    audio.pause();
     audio.currentTime = 0;
+    audio.volume = 1;
 
-    audio.play().catch((err) => {
-      console.warn(
-        `${type} notification sound blocked:`,
-        err
-      );
+    audio.play().catch((error) => {
+      console.error("Notification sound error:", error);
+
+      toast.error("Notification audio failed", {
+        description: error.message,
+      });
     });
   }, []);
 
